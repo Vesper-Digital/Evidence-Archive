@@ -131,7 +131,8 @@ def zip_case(folder):
             continue
         for n in sorted(os.listdir(d)):
             f = os.path.join(d, n)
-            if os.path.isfile(f) and not n.startswith("."):
+            if (os.path.isfile(f) and not n.startswith(".")
+                    and not n.lower().endswith(".link")):
                 parts.append((f"{sub}/{n}", os.path.getsize(f), f))
     if not parts:
         return ""
@@ -906,6 +907,27 @@ def file_row(href, name, size, share):
             f'<span class="dl">Download</span></a>{share}</li>')
 
 
+def read_link(path):
+    """A .link file holds a URL on line 1 and an optional size label on line 2."""
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            lines = [l.strip() for l in f.read().splitlines() if l.strip()]
+    except Exception:                                    # noqa: BLE001
+        return None
+    if not lines or not lines[0].lower().startswith(("http://", "https://")):
+        return None
+    return lines[0], (lines[1] if len(lines) > 1 else "")
+
+
+def link_row(url, name, label, share):
+    return (f'    <li><a href="{html.escape(url, quote=True)}" '
+            f'rel="noopener">'
+            f'{DOWNLOAD_SVG}'
+            f'<span class="nm">{html.escape(name)}</span>'
+            f'<span class="sz">{html.escape(label)}</span>'
+            f'<span class="dl">Download</span></a>{share}</li>')
+
+
 def listing(abs_dir, real_dir, delay, gallery=False):
     """Folders first, then files. Pictures become a grid when gallery is on.
 
@@ -927,6 +949,12 @@ def listing(abs_dir, real_dir, delay, gallery=False):
             out.append(folder_row(f"../{slug}/", d, os.path.join(abs_dir, d),
                                   share_btn(f"../{slug}/")))
         for n, sz in plain:
+            if n.lower().endswith(".link"):
+                lk = read_link(os.path.join(abs_dir, n))
+                if lk:
+                    url, label = lk
+                    out.append(link_row(url, n[:-5], label, share_btn(url)))
+                    continue
             out.append(file_row(file_href(n), n, sz, share_btn(file_href(n))))
         out.append("  </ul>")
     if pics:
