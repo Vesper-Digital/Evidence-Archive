@@ -30,6 +30,17 @@ jobs:
       - name: Refresh the video list
         run: python3 tools/fetch_videos.py
 
+      - name: Cache the preview-card browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1
+
+      - name: Set up the preview-card browser
+        run: |
+          npm install --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+
       - name: Read the DSX tables and gallery
         run: |
           pip install --quiet openpyxl pymupdf
