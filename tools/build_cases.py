@@ -658,7 +658,12 @@ __BODY__
     var sh = e.target.closest('.rshare');
     if (!sh) return;
     e.preventDefault();
-    var url = new URL(sh.getAttribute('data-share'), location.href).href;
+    var url = new URL(sh.getAttribute('data-share'), location.href);
+    var d = new Date(document.lastModified);
+    url.searchParams.set('v', isNaN(d.getTime()) ? Date.now() :
+      d.getFullYear() * 100000000 + (d.getMonth() + 1) * 1000000 +
+      d.getDate() * 10000 + d.getHours() * 100 + d.getMinutes());
+    url = url.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function(){ done(sh); },
                                              function(){ fallback(url, sh); });
@@ -749,7 +754,18 @@ REDIRECT = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Opening…</title>
+<title>__OGTITLE__</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Vesper Digital Investigative Archive">
+<meta property="og:title" content="__OGTITLE__">
+<meta property="og:description" content="__OGDESC__">
+<meta property="og:image" content="__OGIMG__">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="__OGTITLE__">
+<meta name="twitter:description" content="__OGDESC__">
+<meta name="twitter:image" content="__OGIMG__">
 <meta http-equiv="refresh" content="0; url=__T__">
 <link rel="canonical" href="__T__">
 <script>location.replace("__T__");</script>
@@ -795,6 +811,18 @@ def short_link(target, names):
     return slug
 
 
+SHORT_META = {}          # slug -> (title, preview image) for the forwarding pages
+
+
+def redirect_page(url, slug=""):
+    att = lambda v: html.escape(v or "", quote=True)
+    title, card = SHORT_META.get(slug, ("", ""))
+    return (REDIRECT.replace("__T__", url)
+            .replace("__OGTITLE__", att(title or "Vesper Digital Investigative Archive"))
+            .replace("__OGDESC__", att(DEFAULT_DESC))
+            .replace("__OGIMG__", att(SITE + (card or "assets/share.png"))))
+
+
 def clear_shorts():
     """Start the /s folder empty so removed cases leave nothing behind."""
     if os.path.isdir(SHORTS_DIR):
@@ -809,14 +837,14 @@ def write_shorts():
         os.makedirs(d, exist_ok=True)
         url = html.escape("../../" + target, quote=True)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-            f.write(REDIRECT.replace("__T__", url))
+            f.write(redirect_page(url, slug))
     print(f"Short addresses: {len(TAKEN)}")
 
 
 def write_forward(real_dir, slug, depth):
     """Leave a forward at the old long path, so links already shared keep working."""
     url = html.escape("../" * depth + "s/" + slug + "/", quote=True)
-    page = (REDIRECT.replace("__T__", url)
+    page = (redirect_page(url, slug)
             .replace('location.replace("' + url + '");',
                      'location.replace("' + url + '" + location.hash);'))
     save(os.path.join(real_dir, "index.html"), page)
@@ -852,7 +880,9 @@ def register_front_links():
                 label = it.get("name") or ""
             label = label.strip() or os.path.splitext(fname)[0]
             target = "#" + kind + "=" + quote(fname)
-            it["short"] = "s/" + short_link(target, [kind, label]) + "/"
+            slug = short_link(target, [kind, label])
+            it["short"] = "s/" + slug + "/"
+            SHORT_META[slug] = (label, it.get("card") or "")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1, ensure_ascii=False)
 
@@ -1040,10 +1070,37 @@ def web_thumb(rel_path, slug):
 
 def case_share_image(case):
     """The case's own thumbnail for the preview card, or the site banner."""
+    card = case.get("card")
+    if card:
+        return SITE + "/".join(quote(p) for p in card.split("/"))
     thumb = case.get("thumb")
     if thumb:
         return SITE + "/".join(quote(p) for p in thumb.split("/"))
     return SITE + "assets/share.png"
+
+
+def make_case_cards(cases):
+    """A preview picture per case, built from the case's own thumbnail."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import share_cards
+    except Exception as e:                               # noqa: BLE001
+        print(f"  no preview cards: {e}")
+        return
+    for c in cases:
+        thumb = c.get("thumb")
+        pic = os.path.join(ROOT, thumb.replace("/", os.sep)) if thumb else ""
+        n = count_items(os.path.join(ROOT, c["folder"]))
+        try:
+            c["card"] = share_cards.card(
+                "case-" + share_cards.slugify(c.get("title")) + ".png",
+                "Case Archive", c.get("title", ""),
+                f"{n} file{'' if n == 1 else 's'}",
+                "source documents",
+                picture=pic if pic and os.path.isfile(pic) else None)
+        except Exception as e:                           # noqa: BLE001
+            print(f"  card failed for {c.get('title')}: {e}")
+    share_cards.flush()
 
 
 def plan_case(case):
@@ -1169,6 +1226,7 @@ def main():
         page = f.read()
 
     cases = collect()
+    make_case_cards(cases)
     clear_shorts()
     for c in cases:            # slugs for everything first, then the pages
         plan_case(c)

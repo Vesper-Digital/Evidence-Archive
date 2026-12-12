@@ -5,6 +5,7 @@ Upload anything to the repo root. This runs before the site is built and
 moves whatever it recognises:
 
   any .py file          -> tools/
+  any font file         -> assets/fonts/
   build-cases.yml       -> .github/workflows/
   any loose image       -> assets/
 
@@ -57,6 +58,8 @@ def destination(name):
         return "Tables"
     if low.endswith(IMAGE_EXT):
         return "assets"
+    if low.endswith((".ttf", ".otf", ".woff", ".woff2")):
+        return os.path.join("assets", "fonts")
     return None
 
 

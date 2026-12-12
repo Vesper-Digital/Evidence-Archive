@@ -12,6 +12,7 @@ import csv
 import datetime
 import json
 import os
+import sys
 import re
 import subprocess
 
@@ -422,11 +423,51 @@ def write_json(path, payload, label):
         print(f"{label} unchanged.")
 
 
+def make_cards(tables, gallery):
+    """A preview image per table and per picture, for links shared off-site."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import share_cards
+    except Exception as e:                               # noqa: BLE001
+        print(f"  no preview cards: {e}")
+        return
+
+    for t in tables:
+        name = share_cards.slugify(t.get("title")) + ".png"
+        count = f"{t.get('total_rows', 0)} {t.get('unit', 'rows')}"
+        try:
+            if t.get("zip"):
+                continue                                 # a zip has nothing to show
+            if t.get("pdf") and t.get("shot"):
+                t["card"] = share_cards.card(
+                    name, "Tables Archive", t.get("title", ""), count,
+                    "source records",
+                    picture=os.path.join(ROOT, t["shot"].replace("/", os.sep)))
+            else:
+                t["card"] = share_cards.card(
+                    name, "Tables Archive", t.get("title", ""), count,
+                    "source records", table=t)
+        except Exception as e:                           # noqa: BLE001
+            print(f"  card failed for {t.get('title')}: {e}")
+
+    for g in gallery:
+        name = "img-" + share_cards.slugify(g.get("name") or g.get("file")) + ".png"
+        try:
+            g["card"] = share_cards.card(
+                name, "Image Archive", g.get("name") or g.get("file", ""),
+                g.get("size", ""), "evidence image",
+                picture=os.path.join(ROOT, "Gallery", g.get("file", "")))
+        except Exception as e:                           # noqa: BLE001
+            print(f"  card failed for {g.get('file')}: {e}")
+    share_cards.flush()
+
+
 def main():
     ensure_gallery()
     tables = collect()
-    write_json(OUT, {"tables": tables}, f"tables.json ({len(tables)})")
     gallery = collect_gallery()
+    make_cards(tables, gallery)
+    write_json(OUT, {"tables": tables}, f"tables.json ({len(tables)})")
     write_json(GOUT, {"images": gallery}, f"gallery.json ({len(gallery)})")
 
 

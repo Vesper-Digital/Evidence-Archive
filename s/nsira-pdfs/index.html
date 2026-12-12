@@ -11,11 +11,11 @@
 <meta property="og:title" content="NSIRA PDF&#x27;s — NSIRA Reviews CSIS and the breach of laws">
 <meta property="og:description" content="REVIEWING THE FAILURE OF CANADA&#x27;S SPY AGENCY (CSIS), BREACHING LAWS">
 <meta property="og:url" content="https://vesper-digital.github.io/Evidence-Archive/s/nsira-pdfs/">
-<meta property="og:image" content="https://vesper-digital.github.io/Evidence-Archive/NSIRA%20-%20Reviews%20CSIS%20and%20the%20breach%20of%20laws/NSIRA.png">
+<meta property="og:image" content="https://vesper-digital.github.io/Evidence-Archive/assets/shares/case-nsira-reviews-csis-and-the-breach-of-laws.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="NSIRA PDF&#x27;s — NSIRA Reviews CSIS and the breach of laws">
 <meta name="twitter:description" content="REVIEWING THE FAILURE OF CANADA&#x27;S SPY AGENCY (CSIS), BREACHING LAWS">
-<meta name="twitter:image" content="https://vesper-digital.github.io/Evidence-Archive/NSIRA%20-%20Reviews%20CSIS%20and%20the%20breach%20of%20laws/NSIRA.png">
+<meta name="twitter:image" content="https://vesper-digital.github.io/Evidence-Archive/assets/shares/case-nsira-reviews-csis-and-the-breach-of-laws.png">
 <style>
   :root{--bg:#000;--line:#1c1c1c;--text:#e8e8e8;--muted:#8a8a8a;--red:#ff1f2d;--cyan:#19d6e8;--max:1480px;--yellow:#ffd60a;--cut:12px}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -414,7 +414,12 @@
     var sh = e.target.closest('.rshare');
     if (!sh) return;
     e.preventDefault();
-    var url = new URL(sh.getAttribute('data-share'), location.href).href;
+    var url = new URL(sh.getAttribute('data-share'), location.href);
+    var d = new Date(document.lastModified);
+    url.searchParams.set('v', isNaN(d.getTime()) ? Date.now() :
+      d.getFullYear() * 100000000 + (d.getMonth() + 1) * 1000000 +
+      d.getDate() * 10000 + d.getHours() * 100 + d.getMinutes());
+    url = url.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function(){ done(sh); },
                                              function(){ fallback(url, sh); });

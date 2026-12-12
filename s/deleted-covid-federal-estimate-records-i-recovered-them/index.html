@@ -11,11 +11,11 @@
 <meta property="og:title" content="Deleted COVID Federal Estimate Records | I Recovered Them!">
 <meta property="og:description" content="The deleted federal estimates tables from 2019-2022 and the available tables up to 2026.">
 <meta property="og:url" content="https://vesper-digital.github.io/Evidence-Archive/s/deleted-covid-federal-estimate-records-i-recovered-them/">
-<meta property="og:image" content="https://vesper-digital.github.io/Evidence-Archive/Deleted%20Federal%20Records/Files_converted.webp">
+<meta property="og:image" content="https://vesper-digital.github.io/Evidence-Archive/assets/shares/case-deleted-covid-federal-estimate-records-i-recovered-them.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Deleted COVID Federal Estimate Records | I Recovered Them!">
 <meta name="twitter:description" content="The deleted federal estimates tables from 2019-2022 and the available tables up to 2026.">
-<meta name="twitter:image" content="https://vesper-digital.github.io/Evidence-Archive/Deleted%20Federal%20Records/Files_converted.webp">
+<meta name="twitter:image" content="https://vesper-digital.github.io/Evidence-Archive/assets/shares/case-deleted-covid-federal-estimate-records-i-recovered-them.png">
 <style>
   :root{--bg:#000;--line:#1c1c1c;--text:#e8e8e8;--muted:#8a8a8a;--red:#ff1f2d;--cyan:#19d6e8;--max:1480px;--yellow:#ffd60a;--cut:12px}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -412,7 +412,12 @@
     var sh = e.target.closest('.rshare');
     if (!sh) return;
     e.preventDefault();
-    var url = new URL(sh.getAttribute('data-share'), location.href).href;
+    var url = new URL(sh.getAttribute('data-share'), location.href);
+    var d = new Date(document.lastModified);
+    url.searchParams.set('v', isNaN(d.getTime()) ? Date.now() :
+      d.getFullYear() * 100000000 + (d.getMonth() + 1) * 1000000 +
+      d.getDate() * 10000 + d.getHours() * 100 + d.getMinutes());
+    url = url.href;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function(){ done(sh); },
                                              function(){ fallback(url, sh); });
