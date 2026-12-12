@@ -1055,13 +1055,26 @@
       });
   }
 
+  // X and Facebook keep the first preview they ever fetch for a link, so every
+  // copied link carries the page's own build time and looks new after a rebuild
+  function bust(href){
+    try {
+      var u = new URL(href, location.href);
+      var d = new Date(document.lastModified);
+      var n = isNaN(d.getTime()) ? Date.now() :
+        d.getFullYear() * 100000000 + (d.getMonth() + 1) * 1000000 +
+        d.getDate() * 10000 + d.getHours() * 100 + d.getMinutes();
+      u.searchParams.set('v', n);
+      return u.href;
+    } catch (e) { return href; }
+  }
   function shareLink(hash){
-    return location.origin + location.pathname + hash;
+    return bust(location.origin + location.pathname + hash);
   }
   // the build gives each table and image a short address under /s/; fall back
   // to the long one if the page loads before that build has run
   function shortLink(item, hash){
-    return (item && item.short) ? new URL(item.short, location.href).href
+    return (item && item.short) ? bust(new URL(item.short, location.href).href)
                                 : shareLink(hash);
   }
 
