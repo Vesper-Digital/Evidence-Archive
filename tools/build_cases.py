@@ -887,6 +887,9 @@ def register_front_links():
             json.dump(data, f, indent=1, ensure_ascii=False)
 
 
+CASE_SHORT = ""          # set while a case's pages are being written
+
+
 def share_btn(rel_to_short):
     return (f'<button class="share rshare" type="button" title="Copy link" '
             f'data-share="{rel_to_short}">{SHARE_SVG}</button>')
@@ -985,7 +988,8 @@ def listing(abs_dir, real_dir, delay, gallery=False):
                     url, label = lk
                     out.append(link_row(url, n[:-5], label, share_btn(url)))
                     continue
-            out.append(file_row(file_href(n), n, sz, share_btn(file_href(n))))
+            out.append(file_row(file_href(n), n, sz,
+                                share_btn(CASE_SHORT or file_href(n))))
         out.append("  </ul>")
     if pics:
         out.append(f'  <div class="shots rz" data-rz="{delay + 100}">')
@@ -1169,9 +1173,11 @@ def write_folder_pages(case, rel_parts):
 
 
 def write_case_page(case):
+    global CASE_SHORT
     folder = case["folder"]
     abs_folder = os.path.join(ROOT, folder)
     slug = SLUG_FOR[folder + "/"]
+    CASE_SHORT = SITE + "s/" + quote(slug) + "/"
 
     body = []
     for sub, anchor, head, delay in (("Files", "files", "Files", 1180),
