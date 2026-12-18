@@ -185,8 +185,13 @@ def card(out_name, label, title, count, kind, picture=None, table=None):
     else:
         stamp = ""
         if picture and os.path.isfile(picture):
-            st = os.stat(picture)
-            stamp = f"{st.st_size}:{int(st.st_mtime)}"
+            # by content, not timestamp: a fresh checkout resets every mtime,
+            # which would redraw every card on every build
+            h = hashlib.sha256()
+            with open(picture, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+            stamp = h.hexdigest()[:16]
         sig = fingerprint(label, title, count, kind, picture, stamp)
         inner = (f'<img class="pic" src="{esc("file://" + picture.replace(os.sep, "/"))}">'
                  if picture else "")
@@ -214,12 +219,18 @@ const fs = require('fs');
 """
 
 
+# the browser lives outside the repo, so it never lands in a commit
+BROWSER_HOME = os.path.join(os.path.expanduser("~"), ".vd-cards")
+
+
 def node_env():
-    """playwright is installed into the repo root by the build, so point node there."""
+    """Point node at wherever playwright was installed."""
     env = dict(os.environ)
-    mods = os.path.join(ROOT, "node_modules")
-    if os.path.isdir(mods):
-        env["NODE_PATH"] = mods + os.pathsep + env.get("NODE_PATH", "")
+    paths = [os.path.join(d, "node_modules")
+             for d in (BROWSER_HOME, ROOT)
+             if os.path.isdir(os.path.join(d, "node_modules"))]
+    if paths:
+        env["NODE_PATH"] = os.pathsep.join(paths + [env.get("NODE_PATH", "")])
     return env
 
 
@@ -232,6 +243,36 @@ def have_browser():
         return True
     except Exception:                                    # noqa: BLE001
         return False
+
+
+def ensure_browser():
+    """Fetch the browser, but only the first time a card actually needs drawing."""
+    if have_browser():
+        return True
+    if not shutil.which("npm"):
+        return False
+    os.makedirs(BROWSER_HOME, exist_ok=True)
+    print("  fetching the card browser (first time only)")
+    subprocess.run(["npm", "install", "--no-save", "--silent", "playwright@1.49.1"],
+                   cwd=BROWSER_HOME, capture_output=True, text=True)
+    cli = os.path.join(BROWSER_HOME, "node_modules", ".bin", "playwright")
+    if os.path.isfile(cli):
+        subprocess.run([cli, "install", "chromium"], cwd=BROWSER_HOME,
+                       capture_output=True, text=True)
+    return have_browser()
+
+
+def run_render(runner, spec):
+    r = subprocess.run(["node", runner, spec], cwd=ROOT, env=node_env(),
+                       capture_output=True, text=True)
+    if r.returncode != 0 and "Executable doesn" in (r.stderr or ""):
+        cli = os.path.join(BROWSER_HOME, "node_modules", ".bin", "playwright")
+        if os.path.isfile(cli):                          # missing system libraries
+            subprocess.run([cli, "install", "--with-deps", "chromium"],
+                           cwd=BROWSER_HOME, capture_output=True, text=True)
+            r = subprocess.run(["node", runner, spec], cwd=ROOT, env=node_env(),
+                               capture_output=True, text=True)
+    return r
 
 
 def flush():
@@ -257,7 +298,7 @@ def flush():
     if not todo:
         print("preview cards: all current")
         return 0
-    if not have_browser():
+    if not ensure_browser():
         print(f"preview cards: skipped {len(todo)}, no browser on this machine")
         return 0
 
@@ -277,8 +318,7 @@ def flush():
         with open(runner, "w", encoding="utf-8") as f:
             f.write(RUNNER)
 
-        r = subprocess.run(["node", runner, spec], cwd=ROOT, env=node_env(),
-                           capture_output=True, text=True)
+        r = run_render(runner, spec)
         if r.returncode != 0:
             print("preview cards failed:", (r.stderr or "").strip()[:300])
             return 0
