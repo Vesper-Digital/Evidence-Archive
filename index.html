@@ -160,7 +160,7 @@
   }
 
   /* BANNER */
-  .banner{display:grid;grid-template-columns:auto 1fr;width:100%;max-width:var(--max);margin:20px auto 0;background:#000}
+  .banner{display:grid;grid-template-columns:1fr;width:100%;max-width:var(--max);margin:20px auto 0;background:#000}
   .banner img{display:block;width:100%;height:clamp(140px,16vw,230px);object-fit:cover}
   .banner .portrait{height:clamp(140px,16vw,230px);width:clamp(140px,16vw,230px);object-fit:cover}
   @media (max-width:640px){
@@ -671,8 +671,7 @@
      ====================================================================== */
   @media (max-height:520px) and (orientation:landscape){
     body{font-size:17px}
-    .banner img,.banner .portrait{height:120px}
-    .banner .portrait{width:120px}
+      .banner .portrait{width:120px}
     .intro{padding:22px 0 0}
     .intro h1{font-size:30px}
     .lede{font-size:20px}
@@ -711,7 +710,7 @@
 </nav>
 <div class="scrim" id="scrim"></div>
 
-<div class="banner rz" data-rz="0"><img class="portrait" src="assets/portrait.webp" alt=""><img src="assets/banner.webp" alt="Vesper Digital"></div>
+<div class="banner rz" data-rz="0"><img src="assets/banner.webp" alt="Vesper Digital"></div>
 
 <div class="wrap">
 
