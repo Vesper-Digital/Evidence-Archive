@@ -167,8 +167,17 @@ def page_html(label, title, count, kind, inner):
 </div></body></html>"""
 
 
+def banner_sig():
+    """Change the banner and every card should be redrawn with it."""
+    try:
+        with open(BANNER, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()[:8]
+    except Exception:                                    # noqa: BLE001
+        return "nobanner"
+
+
 def fingerprint(*parts):
-    parts = (hashlib.sha256(CSS.encode()).hexdigest()[:8],) + parts
+    parts = (hashlib.sha256(CSS.encode()).hexdigest()[:8], banner_sig()) + parts
     return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:16]
 
 
