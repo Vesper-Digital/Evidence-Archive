@@ -814,13 +814,26 @@ def short_link(target, names):
 SHORT_META = {}          # slug -> (title, preview image) for the forwarding pages
 
 
+def img_url(rel):
+    """A preview image address that changes when the picture does, because
+    X and Facebook cache a picture by its address and never look again."""
+    rel = rel or "assets/share.png"
+    out = SITE + "/".join(quote(p) for p in rel.split("/"))
+    path = os.path.join(ROOT, rel.replace("/", os.sep))
+    try:
+        with open(path, "rb") as f:
+            return out + "?v=" + hashlib.sha256(f.read()).hexdigest()[:10]
+    except Exception:                                    # noqa: BLE001
+        return out
+
+
 def redirect_page(url, slug=""):
     att = lambda v: html.escape(v or "", quote=True)
     title, card = SHORT_META.get(slug, ("", ""))
     return (REDIRECT.replace("__T__", url)
             .replace("__OGTITLE__", att(title or "Vesper Digital Investigative Archive"))
             .replace("__OGDESC__", att(DEFAULT_DESC))
-            .replace("__OGIMG__", att(SITE + (card or "assets/share.png"))))
+            .replace("__OGIMG__", att(img_url(card))))
 
 
 def clear_shorts():
@@ -1076,11 +1089,11 @@ def case_share_image(case):
     """The case's own thumbnail for the preview card, or the site banner."""
     card = case.get("card")
     if card:
-        return SITE + "/".join(quote(p) for p in card.split("/"))
+        return img_url(card)
     thumb = case.get("thumb")
     if thumb:
-        return SITE + "/".join(quote(p) for p in thumb.split("/"))
-    return SITE + "assets/share.png"
+        return img_url(thumb)
+    return img_url("assets/share.png")
 
 
 def make_case_cards(cases):
