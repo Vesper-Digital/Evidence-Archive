@@ -6,6 +6,7 @@ not 'tools', and does not start with '_'.
 
 Inside a case folder:
   Files/          the documents            (optional)
+  Videos/         video clips              (optional)
   Images/         screenshots              (optional)
   <any image>     the thumbnail            (optional, first image found)
   about.txt       one or two lines of blurb (optional)
@@ -41,6 +42,9 @@ IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif")
 FILES_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
              '<path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/>'
              '<path d="M14 2v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>')
+VIDEOS_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
+              '<rect x="2.5" y="5" width="19" height="14" rx="2"/>'
+              '<path d="M10 9.2v5.6l4.8-2.8z"/></svg>')
 IMAGES_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
               '<rect x="3" y="4" width="18" height="16" rx="2"/>'
               '<circle cx="8.5" cy="9.5" r="1.8"/>'
@@ -189,6 +193,7 @@ def collect():
             "date": date,
             "has_files": os.path.isdir(os.path.join(abs_path, "Files")),
             "has_images": bool(list_dir(os.path.join(abs_path, "Images"))),
+            "has_videos": bool(list_dir(os.path.join(abs_path, "Videos"))),
             "zip": zip_case(name),
         })
 
@@ -222,6 +227,8 @@ def render(cases):
         btns = []
         if c["has_files"]:
             btns.append(f'<a class="btn" href="{tree}#files">{FILES_SVG}<span>Files</span></a>')
+        if c["has_videos"]:
+            btns.append(f'<a class="btn alt" href="{tree}#videos">{VIDEOS_SVG}<span>Videos</span></a>')
         if c["has_images"]:
             btns.append(f'<a class="btn alt" href="{tree}#images">{IMAGES_SVG}<span>Images</span></a>')
         if c.get("zip"):
@@ -626,15 +633,21 @@ __BODY__
 </script>
 <script>
 (function(){
-  // the Files / Images buttons each show only their own section
+  // the Files / Videos / Images buttons each show only their own section
   function apply(){
     var h = location.hash.replace('#','').toLowerCase(),
-        f = document.getElementById('files'),
-        i = document.getElementById('images');
-    if (!f || !i) return;
-    if (h === 'files')  { f.style.display = ''; i.style.display = 'none'; }
-    else if (h === 'images') { f.style.display = 'none'; i.style.display = ''; }
-    else { f.style.display = ''; i.style.display = ''; }
+        names = ['files', 'videos', 'images'],
+        secs = {}, any = false, k;
+    for (k = 0; k < names.length; k++) {
+      secs[names[k]] = document.getElementById(names[k]);
+      if (secs[names[k]]) any = true;
+    }
+    if (!any) return;
+    var pick = names.indexOf(h) >= 0 ? h : '';
+    for (k = 0; k < names.length; k++) {
+      if (!secs[names[k]]) continue;
+      secs[names[k]].style.display = (!pick || pick === names[k]) ? '' : 'none';
+    }
     window.scrollTo(0, 0);
   }
   apply();
@@ -1194,6 +1207,7 @@ def write_case_page(case):
 
     body = []
     for sub, anchor, head, delay in (("Files", "files", "Files", 1180),
+                                     ("Videos", "videos", "Videos", 1410),
                                      ("Images", "images", "Images", 1640)):
         abs_sub = os.path.join(abs_folder, sub)
         if not os.path.isdir(abs_sub):

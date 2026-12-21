@@ -415,15 +415,21 @@
 </script>
 <script>
 (function(){
-  // the Files / Images buttons each show only their own section
+  // the Files / Videos / Images buttons each show only their own section
   function apply(){
     var h = location.hash.replace('#','').toLowerCase(),
-        f = document.getElementById('files'),
-        i = document.getElementById('images');
-    if (!f || !i) return;
-    if (h === 'files')  { f.style.display = ''; i.style.display = 'none'; }
-    else if (h === 'images') { f.style.display = 'none'; i.style.display = ''; }
-    else { f.style.display = ''; i.style.display = ''; }
+        names = ['files', 'videos', 'images'],
+        secs = {}, any = false, k;
+    for (k = 0; k < names.length; k++) {
+      secs[names[k]] = document.getElementById(names[k]);
+      if (secs[names[k]]) any = true;
+    }
+    if (!any) return;
+    var pick = names.indexOf(h) >= 0 ? h : '';
+    for (k = 0; k < names.length; k++) {
+      if (!secs[names[k]]) continue;
+      secs[names[k]].style.display = (!pick || pick === names[k]) ? '' : 'none';
+    }
     window.scrollTo(0, 0);
   }
   apply();
